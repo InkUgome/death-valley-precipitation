@@ -4,11 +4,36 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Winter greening in Death Valley</title>
+<script>
+if (window.self !== window.top || new URLSearchParams(location.search).get("embed") === "1") {
+  document.documentElement.classList.add("embedded");
+}
+</script>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
 :root{--ink:#253c32;--muted:#55665f;--paper:#f9f7ef;--line:#d5dbd0}
 *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.45 system-ui,sans-serif}main{max-width:1260px;margin:auto;padding:clamp(16px,4vw,42px)}h1,h2{font-family:Georgia,serif;font-weight:normal;line-height:1.08;margin:0 0 .45em}h1{font-size:clamp(2rem,5vw,3.45rem);letter-spacing:-.035em}h2{font-size:1.5rem}p{margin:.45em 0}.quiet{color:var(--muted)}.controls{display:flex;flex-wrap:wrap;gap:8px;margin:19px 0}.controls label{background:#eceee6;border:1px solid var(--line);padding:6px 10px;border-radius:4px}.controls label,.controls input{font-size:14px}.control{cursor:pointer;color:inherit;background:#fffdf5;border:1px solid #96a499;border-radius:4px;padding:6px 12px;font:inherit}.control[aria-pressed=true]{background:#315a4b;border-color:#315a4b;color:white}.layout{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(265px,1fr);gap:24px;align-items:start}#map{height:clamp(380px,66vh,655px);background:#e5e7dc;border:1px solid var(--line)}aside{border-top:1px solid var(--line);padding-top:12px}dl{display:grid;grid-template-columns:1fr auto;column-gap:12px;row-gap:6px;font-size:.91rem}dt,dd{margin:0}dd{font-variant-numeric:tabular-nums;font-weight:650}input[type=range]{width:100%;accent-color:#376859}.legend{display:flex;flex-wrap:wrap;gap:11px;font-size:.84rem;padding-top:8px}.legend span{display:flex;gap:5px;align-items:center}.swatch{display:inline-block;width:13px;height:13px;border:1px solid #55665f36}.status{min-height:1.3em;font-size:.88rem}.foot{font-size:.83rem;color:var(--muted);margin-top:16px}[hidden]{display:none!important}
 @media(max-width:730px){.layout{grid-template-columns:1fr}#map{height:420px}}
+.embedded main{display:flex;flex-direction:column;height:100vh;height:100dvh;min-height:365px;padding:12px 18px;max-width:1280px}
+.embedded h1{font-size:clamp(1.3rem,3.4vw,2.1rem);margin:0 0 3px}
+.embedded h1+p{font-size:.84rem;margin:0}
+.embedded h2{font-size:1.14rem;margin:0 0 7px}
+.embedded .controls{margin:9px 0;gap:5px}
+.embedded .control,.embedded .controls label{font-size:.84rem;padding:4px 8px}
+.embedded .status{min-height:0;font-size:.78rem;margin:0 0 6px}
+.embedded #status[data-loaded=true]{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.embedded .layout{flex:1;min-height:0;align-items:stretch;gap:14px;grid-template-columns:minmax(0,2fr) minmax(212px,1fr)}
+.embedded .layout section{display:flex;flex-direction:column;min-height:0}
+.embedded #map{flex:1;height:auto;min-height:175px}
+.embedded aside{padding-top:6px;align-self:start}
+.embedded dl{font-size:.78rem;row-gap:3px;margin:6px 0 0}
+.embedded #scenario{font-size:.78rem;margin-bottom:8px}
+.embedded #shift{display:block;margin:3px 0}
+.embedded #shift-note{margin:3px 0}
+.embedded .legend{gap:3px 8px;font-size:.71rem;line-height:1.2;padding-top:5px}
+.embedded .swatch{width:10px;height:10px}
+.embedded .foot{font-size:.72rem;line-height:1.28;margin:6px 0 0}
+@media(max-width:610px){.embedded main{padding:10px;min-height:505px}.embedded .layout{grid-template-columns:1fr;grid-template-rows:minmax(195px,1fr) auto;gap:6px}.embedded aside{padding-top:4px}.embedded dl{row-gap:1px}.embedded h2{margin-bottom:3px}}
 </style>
 </head>
 <body><main>
@@ -143,12 +168,16 @@ function validateGrid(grid){
 }
 function initialize(){
   if(!window.L){get("status").textContent="Leaflet could not load. Open the page where the map services are reachable.";return;}
-  const map=L.map("map").setView([36.075,-116.71],10);
+  const compact=document.documentElement.classList.contains("embedded");
+  const map=L.map("map",{scrollWheelZoom:!compact,zoomSnap:compact?0.25:1}).setView([36.075,-116.71],10);
+  if(compact && window.ResizeObserver){
+    new ResizeObserver(()=>map.invalidateSize({pan:false,debounceMoveend:true})).observe(get("map"));
+  }
   const hillshade=L.tileLayer("https://services.arcgisonline.com/arcgis/rest/services/Elevation/World_Hillshade/MapServer/tile/{z}/{y}/{x}",{
     attribution:"Hillshade: Esri, Vantor, Airbus DS, USGS, NGA, NASA, CGIAR, and the GIS User Community",maxNativeZoom:16
   }).addTo(map);
   let tileFailed=false;
-  hillshade.on("tileerror",()=>{if(!tileFailed){tileFailed=true;get("status").textContent+=" Hillshade tiles are temporarily unavailable."}});
+  hillshade.on("tileerror",()=>{if(!tileFailed){tileFailed=true;get("status").dataset.loaded="false";get("status").textContent+=" Hillshade tiles are temporarily unavailable."}});
   L.control.scale({imperial:false}).addTo(map);
   [[36.2298,-116.7674,"Badwater Basin"],[35.91862,-116.68392,"Ashford Mill"]].forEach(([lat,lng,name])=>
     L.circleMarker([lat,lng],{radius:3,color:"#293a32",weight:1,fillColor:"#fff",fillOpacity:1,interactive:true})
@@ -174,14 +203,18 @@ function initialize(){
     get("demo").disabled=demoGrid===undefined;
     if(layer)layer.remove();
     layer=next.addTo(map);
-    map.fitBounds(bounds,{padding:[32,32],maxZoom:12});
-    get("status").textContent=grid.features.length+" ArcGIS grid polygons loaded. Click a cell to compare seasons.";
+    get("status").textContent=grid.features.length+" grid polygons loaded. Click a cell to compare seasons.";
+    if(tileFailed)get("status").textContent+=" Hillshade tiles are temporarily unavailable.";
+    get("status").dataset.loaded=String(!tileFailed);
     render();
+    map.invalidateSize({pan:false});
+    const padding=compact?16:32;
+    map.fitBounds(bounds,{padding:[padding,padding],maxZoom:12});
   }
   get("file").addEventListener("change",async event=>{
     const [file]=event.target.files;
     if(!file)return;
-    try{loadGrid(JSON.parse(await file.text()));}catch(error){get("status").textContent=error.message;}
+    try{loadGrid(JSON.parse(await file.text()));}catch(error){get("status").dataset.loaded="false";get("status").textContent=error.message;}
   });
   if(location.protocol!=="file:"){
     fetch("PRISM_grid_AOI.geojson").then(response=>{
