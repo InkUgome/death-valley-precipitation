@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rainfall in Death Valley | Superbloom study</title>
+<style>
+:root{color-scheme:light;--paper:#fffefa;--ink:#25322d;--soft:#5c665e;--rule:#e4e6df;--dark-rule:#839187}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+main{max-width:940px;margin:auto;padding:12px clamp(12px,3vw,25px) 12px}
+header{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:2px 16px;padding:3px 0 10px;border-bottom:1px solid var(--rule)}
+h1{font:normal clamp(1.2rem,3.5vw,1.55rem)/1.15 Georgia,serif;margin:0}
+header p,footer{color:var(--soft);margin:0;font-size:.76rem}
+.controls{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;padding:7px 0 0}
+.controls strong{font-size:.81rem}
+.buttons{display:flex;flex-wrap:wrap;gap:11px}
+button{font:inherit;color:var(--ink);cursor:pointer}
+.period{background:transparent;border:0;border-bottom:2px solid transparent;padding:4px 1px;font-size:.8rem;color:var(--soft)}
+.period[aria-pressed=true]{color:var(--ink);border-color:var(--ink);font-weight:650}
+.playback{min-width:4.25rem;padding:3px 8px;background:transparent;border:1px solid var(--dark-rule);border-radius:4px;font-size:.8rem}
+button:focus-visible,input:focus-visible{outline:2px solid #92520d;outline-offset:3px}
+figure{margin:0}
+.chart{width:100%;min-height:205px;height:clamp(205px,32vw,275px);display:block;overflow:visible}
+.chart text{fill:var(--soft);font:11px system-ui,sans-serif}
+.chart .focus-label{fill:var(--ink);font-weight:650}
+.chart .series-label{font-size:11px;font-weight:650;font-variant-numeric:tabular-nums;paint-order:stroke;stroke:var(--paper);stroke-width:3px;stroke-linejoin:round}
+.scrubber{display:grid;grid-template-columns:auto minmax(65px,1fr) auto;gap:10px;align-items:center;margin:0 0 5px}
+.scrubber label,.scrubber output{font-size:.8rem;font-weight:650}
+input[type=range]{width:100%;margin:0;accent-color:#46584c;cursor:ew-resize}
+.calendar-heading{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 9px;margin-top:9px;padding-top:9px;border-top:1px solid var(--rule)}
+.calendar-heading h2{font-size:.82rem;margin:0;font-weight:650}
+.legend{display:flex;align-items:center;flex-wrap:wrap;gap:4px;color:var(--soft);font-size:.64rem}
+.swatch{display:inline-block;width:9px;height:9px;margin-left:3px;border:1px solid #25322d15}
+.calendar{width:100%;table-layout:fixed;border-spacing:3px;font-variant-numeric:tabular-nums;margin-top:4px}
+.calendar th{font-size:.73rem;font-weight:550;color:var(--soft)}
+.calendar th:first-child{width:clamp(65px,17vw,140px);text-align:left}
+.calendar th:last-child{width:clamp(51px,14vw,107px)}
+.calendar thead th{line-height:1.12;padding-bottom:3px}
+.calendar thead .selected{color:var(--ink);font-weight:800}
+.cell{width:100%;display:block;min-height:35px;padding:3px 0;border:1px solid transparent;border-radius:2px;
+ color:var(--tile-ink);background:var(--tile);font-size:clamp(.55rem,2vw,.8rem);line-height:1.1}
+.cell[aria-pressed=true]{border:2px solid #36594f;padding:2px 0;font-weight:750}
+.cell.dark[aria-pressed=true]{border-color:#1c3530;box-shadow:inset 0 0 0 1px #fffefa}
+.cell:disabled{opacity:.4;cursor:default}
+.total-label{overflow-wrap:normal;text-align:right}
+.active-total{text-align:right;font-size:.8rem}
+.season{padding:0;background:none;border:0;text-align:left;font-weight:650;font-size:.85rem;white-space:nowrap}
+.season[aria-pressed=true]{text-decoration:underline;text-underline-offset:3px}
+.season span{font-weight:400;color:var(--soft);margin-left:.35em}
+.key{display:inline-block;width:13px;border-top:3px solid var(--season-color);vertical-align:middle;margin-right:6px}
+.key.dashed{border-top-style:dashed}
+.active-total{font-weight:750}
+footer{padding-top:8px;font-size:.72rem}
+@media(max-width:480px){.controls{gap:3px 9px}.period{font-size:.76rem;padding:3px 6px}.calendar{border-spacing:2px}.calendar thead th{font-size:.63rem}.active-total{font-size:.74rem}.season{font-size:.8rem}.season span{display:block;margin-left:19px;font-size:.67rem}.scrubber{gap:6px}.scrubber label,.scrubber output{font-size:.72rem}}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Precipitation by study season</h1>
+    <p>Southern Death Valley</p>
+  </header>
+  <div class="controls">
+    <strong id="period-label">Period</strong>
+    <div class="buttons" role="group" aria-labelledby="period-label">
+      <button class="period" data-period="full" aria-pressed="true">Sep–Mar</button>
+      <button class="period" data-period="fall" aria-pressed="false">Sep–Nov</button>
+      <button class="period" data-period="winter" aria-pressed="false">Dec–Jan</button>
+    </div>
+    <button type="button" class="playback" id="playback">Play</button>
+  </div>
+  <figure aria-label="Cumulative precipitation for three study seasons">
+    <svg id="chart" class="chart" role="img" aria-labelledby="plot-title plot-desc"></svg>
+  </figure>
+  <div class="scrubber">
+    <label for="month">Through month</label>
+    <input type="range" id="month" min="0" max="6" value="6" step="1">
+    <output for="month" id="month-label">Mar</output>
+  </div>
+  <div class="calendar-heading">
+    <h2>Monthly precipitation (mm)</h2>
+    <div class="legend" id="legend" aria-label="Color scale for monthly precipitation"></div>
+  </div>
+  <table class="calendar" aria-label="Monthly and cumulative precipitation for three study seasons">
+    <thead id="calendar-months"></thead>
+    <tbody id="readings"></tbody>
+  </table>
+  <footer>PRISM monthly precipitation averaged over the study area.</footer>
+</main>
+<script>
+"use strict";
+const months = ["Sep", "Oct", "Nov", "Dec", "Jan", "Feb", "Mar"];
+const longMonths = ["September", "October", "November", "December", "January", "February", "March"];
+const seasons = [
+  {year:2016, type:"Superbloom", color:"#34634f", rain:[.78,38.47,1.29,.12,11.32,9.49,2.94]},
+  {year:2021, type:"Sparse bloom", color:"#626875", dash:"6 4", rain:[0,0,.5052,1.1695,7.2114,.2645,2.0312]},
+  {year:2026, type:"Superbloom", color:"#8d631e", rain:[15.0828,8.4167,56.2415,10.1429,16.2582,7.8248,0]}
+];
+const periods = {
+  full:{first:0,last:6,ceiling:120,step:30},
+  fall:{first:0,last:2,ceiling:90,step:30},
+  winter:{first:3,last:4,ceiling:30,step:10}
+};
+const bins = [
+  {through:0,color:"#f0f0eb",label:"0"},
+  {through:1,color:"#e3eeea",label:">0–1"},
+  {through:5,color:"#c9e0d9",label:">1–5"},
+  {through:15,color:"#98c1b6",label:">5–15"},
+  {through:30,color:"#669990",label:">15–30"},
+  {through:Infinity,color:"#32655b",label:">30",dark:true}
+];
+const total = (rain, first, last) => rain.slice(first, last + 1).reduce((sum, value) => sum + value, 0);
+const format = value => value.toFixed(2);
+const svg = document.getElementById("chart");
+const slider = document.getElementById("month");
+const rows = document.getElementById("readings");
+const playback = document.getElementById("playback");
+const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+const monthDuration = 1000;
+let period = "full";
+let selectedMonth = 6;
+let focusYear = null;
+let playbackTimer = null;
+let autoplayObserver = null;
+
+document.getElementById("calendar-months").innerHTML =
+  '<tr><th scope="col">Study season</th>' + months.map((name, i) =>
+    `<th scope="col" id="calendar-month-${i}">${name}</th>`).join("") +
+  '<th scope="col" class="total-label" id="cumulative-label">Total (mm)</th></tr>';
+document.getElementById("legend").innerHTML = bins.map(({color,label}) =>
+  `<i class="swatch" style="background:${color}" aria-hidden="true"></i><span>${label}</span>`).join("");
+
+rows.innerHTML = seasons.map(({year,type,color,dash,rain}) => `
+  <tr><th scope="row"><button type="button" class="season" data-year="${year}" aria-pressed="false"
+    title="Highlight ${year} in the cumulative chart">
+    <i class="key ${dash ? "dashed" : ""}" style="--season-color:${color}" aria-hidden="true"></i>${year}<span>${type}</span>
+  </button></th>
+  ${rain.map((amount,index) => {
+    const bin = bins.find(entry => amount <= entry.through);
+    const display = amount === 0 ? "0" : amount < 1 ? format(amount) : amount.toFixed(1);
+    const calendarYear = index < 4 ? year - 1 : year;
+    const description = `${longMonths[index]} ${calendarYear}, ${format(amount)} mm`;
+    return `<td><button type="button" class="cell${bin.dark ? " dark" : ""}" data-calendar-month="${index}"
+      style="--tile:${bin.color};--tile-ink:${bin.dark ? "#fffefa" : "#142f27"}"
+      aria-label="${description}" title="${description}">${display}</button></td>`;
+  }).join("")}
+  <td class="active-total" id="total-${year}"></td></tr>
+`).join("");
+
+function renderChart() {
+  const {first,last,ceiling,step} = periods[period];
+  const width = Math.max(260, svg.clientWidth || 650);
+  const height = svg.clientHeight || 300;
+  const left = 34, right = width - 91, top = 26, bottom = height - 30;
+  const n = last - first + 1;
+  const x = index => left + (right - left) * (index - first + 1) / n;
+  const y = value => bottom - (bottom - top) * value / ceiling;
+  svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+
+  const grid = Array.from({length:ceiling / step + 1}, (_, i) => {
+    const amount = i * step;
+    return `<line x1="${left}" x2="${right}" y1="${y(amount)}" y2="${y(amount)}" stroke="#e4e6df"/><text x="${left-8}" y="${y(amount)+4}" text-anchor="end">${amount}</text>`;
+  }).join("");
+  const ticks = months.slice(first,last+1).map((name,i) => `
+    <text x="${x(first+i)}" y="${height-9}" text-anchor="${i===n-1 ? "end" : "middle"}"
+      class="${first+i===selectedMonth ? "focus-label" : ""}">${name}</text>`).join("");
+  const id = "past-months";
+  const curves = seasons.map(season => {
+    const {year,color,dash,rain} = season;
+    const path = `M ${left} ${y(0)} ` + rain.slice(first,last+1).map((_,i) => {
+      const month = first+i;
+      return `H ${x(month)} V ${y(total(rain,first,month))}`;
+    }).join(" ");
+    const line = `d="${path}" fill="none" stroke="${color}" stroke-width="${year===focusYear ? 3.6 : 2.5}" stroke-linejoin="round" ${dash ? `stroke-dasharray="${dash}"` : ""}`;
+    const opacity = focusYear !== null && year !== focusYear ? .37 : 1;
+    return `<g opacity="${opacity}"><path ${line} opacity=".27"/><path ${line} clip-path="url(#${id})"/>
+      <circle cx="${x(selectedMonth)}" cy="${y(total(rain,first,selectedMonth))}" r="4.4" fill="${color}" stroke="#fffefa" stroke-width="1.2"/></g>`;
+  }).join("");
+  const labels = seasons.map(season => {
+    const value = total(season.rain, first, selectedMonth);
+    return {season, value, pointY:y(value)};
+  }).sort((a,b) => a.pointY - b.pointY);
+  const minimumGap = 17;
+  const labelTop = top + 5;
+  const labelBottom = bottom - 4;
+  labels.forEach((label, index) => {
+    const previous = labels[index - 1];
+    label.textY = Math.max(label.pointY, previous ? previous.textY + minimumGap : labelTop);
+  });
+  for (let index = labels.length - 1; index >= 0; index--) {
+    const next = labels[index + 1];
+    labels[index].textY = Math.min(labels[index].textY, next ? next.textY - minimumGap : labelBottom);
+  }
+  const indicatorX = x(selectedMonth);
+  const readouts = labels.map(({season,value,pointY,textY}) => `
+    <path d="M ${indicatorX+5} ${pointY} L ${indicatorX+12} ${textY}" stroke="${season.color}"
+      stroke-width="1" fill="none" aria-hidden="true"/>
+    <text x="${indicatorX+15}" y="${textY+4}" class="series-label" style="fill:${season.color}">
+      ${season.year} · ${format(value)}
+    </text>`).join("");
+  const hitAreas = months.slice(first,last+1).map((name,i) => {
+    const month = first+i;
+    const interval = (right-left)/n;
+    return `<rect data-month="${month}" x="${x(month)-interval}" y="${top}" width="${interval}"
+      height="${bottom-top+24}" fill="transparent" style="cursor:pointer"><title>Show ${name} rainfall</title></rect>`;
+  }).join("");
+  svg.innerHTML = `<title id="plot-title">Cumulative precipitation (mm)</title>
+    <desc id="plot-desc">Study-area mean precipitation accumulated since ${longMonths[first]}. Use the month slider for numeric values.</desc>
+    <defs><clipPath id="${id}"><rect x="0" y="0" width="${x(selectedMonth)+2}" height="${height}"/></clipPath></defs>
+    <text x="${left}" y="16" class="focus-label">mm</text>
+    ${grid}<line x1="${x(selectedMonth)}" x2="${x(selectedMonth)}" y1="${top}" y2="${bottom+4}" stroke="#89968d" stroke-dasharray="3 3"/>
+    ${curves}${ticks}${readouts}${hitAreas}`;
+}
+
+function render() {
+  const {first,last} = periods[period];
+  const range = selectedMonth === first ? months[first] : `${months[first]}–${months[selectedMonth]}`;
+  slider.min = first;
+  slider.max = last;
+  slider.value = selectedMonth;
+  slider.setAttribute("aria-valuetext", longMonths[selectedMonth]);
+  document.getElementById("month-label").textContent = months[selectedMonth];
+  document.getElementById("cumulative-label").textContent = `${range} total (mm)`;
+  for (const season of seasons) {
+    document.getElementById(`total-${season.year}`).textContent = format(total(season.rain,first,selectedMonth));
+  }
+  document.querySelectorAll("[data-calendar-month]").forEach(button => {
+    const month = Number(button.dataset.calendarMonth);
+    button.disabled = month < first || month > last;
+    button.setAttribute("aria-pressed", month === selectedMonth);
+  });
+  months.forEach((_,i) => document.getElementById(`calendar-month-${i}`).classList.toggle("selected",i === selectedMonth));
+  document.querySelectorAll("[data-period]").forEach(button => button.setAttribute("aria-pressed",button.dataset.period===period));
+  document.querySelectorAll("[data-year]").forEach(button => button.setAttribute("aria-pressed",Number(button.dataset.year)===focusYear));
+  renderChart();
+}
+
+function pausePlayback() {
+  autoplayObserver?.disconnect();
+  autoplayObserver = null;
+  window.clearInterval(playbackTimer);
+  playbackTimer = null;
+  playback.textContent = "Play";
+}
+
+function startPlayback() {
+  const {first,last} = periods[period];
+  if (selectedMonth === last) selectedMonth = first;
+  playback.textContent = "Pause";
+  render();
+  playbackTimer = window.setInterval(() => {
+    selectedMonth = selectedMonth === last ? first : selectedMonth + 1;
+    render();
+  }, monthDuration);
+}
+
+playback.addEventListener("click", () => {
+  const wasPlaying = playbackTimer !== null;
+  pausePlayback();
+  if (!wasPlaying) startPlayback();
+});
+document.querySelector(".buttons").addEventListener("click", event => {
+  const button = event.target.closest("[data-period]");
+  if (!button) return;
+  pausePlayback();
+  period = button.dataset.period;
+  selectedMonth = periods[period].last;
+  render();
+});
+rows.addEventListener("click", event => {
+  const monthButton = event.target.closest("[data-calendar-month]");
+  if (monthButton && !monthButton.disabled) {
+    pausePlayback();
+    selectedMonth = Number(monthButton.dataset.calendarMonth);
+    render();
+    return;
+  }
+  const button = event.target.closest("[data-year]");
+  if (!button) return;
+  const year = Number(button.dataset.year);
+  focusYear = focusYear === year ? null : year;
+  render();
+});
+slider.addEventListener("input", () => {
+  pausePlayback();
+  selectedMonth = Number(slider.value);
+  render();
+});
+svg.addEventListener("click", event => {
+  const target = event.target.closest("[data-month]");
+  if (!target) return;
+  pausePlayback();
+  selectedMonth = Number(target.dataset.month);
+  render();
+});
+new ResizeObserver(renderChart).observe(svg);
+render();
+if (!reducedMotion.matches) {
+  autoplayObserver = new IntersectionObserver(([entry]) => {
+    if (!entry.isIntersecting || !autoplayObserver) return;
+    pausePlayback();
+    if (!reducedMotion.matches) startPlayback();
+  });
+  autoplayObserver.observe(svg);
+}
+</script>
+</body>
+</html>
