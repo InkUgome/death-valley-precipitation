@@ -1,0 +1,421 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Precipitation and Observed NDVI | Southern Death Valley</title>
+<style>
+:root { color-scheme:light; --ink:#24332d; --muted:#52655a; --paper:#f6f4ed; --line:#dde4dc; --rain:#abcbdc; --wet:#3479a2; --ndvi:#17634d; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--paper); color:var(--ink); font:13px/1.25 system-ui,sans-serif; }
+main { width:min(100% - 20px, 1080px); height:clamp(438px, 100dvh, 650px); margin:0 auto; padding:9px 0 7px; display:grid; grid-template-rows:auto auto auto minmax(0,1fr) auto; gap:5px; }
+h1 { margin:0; font-size:clamp(1.18rem,3.2vw,1.62rem); line-height:1.1; letter-spacing:-.025em; }
+header p { color:var(--muted); margin:3px 0 0; font-size:.79rem; }
+.controls { display:flex; align-items:center; flex-wrap:wrap; gap:4px 9px; }
+button { background:white; border:1px solid #a6b4ab; border-radius:5px; color:var(--ink); min-height:30px; padding:4px 9px; font:inherit; font-weight:650; cursor:pointer; }
+#play { min-width:56px; background:var(--ndvi); color:white; border-color:transparent; }
+button:focus-visible, input:focus-visible { outline:2px solid #3479a2; outline-offset:2px; }
+.timeline { display:flex; align-items:center; gap:5px; flex:1 1 145px; }
+.timeline label, .loop { font-size:.76rem; }
+input[type="range"] { flex:1; min-width:48px; accent-color:var(--ndvi); }
+output { min-width:65px; font-weight:650; font-size:.76rem; font-variant-numeric:tabular-nums; }
+.loop { display:flex; align-items:center; gap:3px; }
+.loop input { accent-color:var(--ndvi); }
+.key { display:flex; flex-wrap:wrap; gap:2px 11px; color:var(--muted); font-size:.7rem; }
+.key span { display:inline-flex; gap:4px; align-items:center; }
+.key i { width:11px; height:7px; background:var(--rain); }
+.key .wet { background:var(--wet); }
+.key .ndvi { height:0; border-top:2px dashed var(--ndvi); background:none; }
+#panels { display:grid; grid-template-rows:repeat(3,minmax(0,1fr)); gap:4px; min-height:0; }
+article { display:grid; grid-template-rows:auto minmax(0,1fr) auto; min-width:0; background:#fff; border:1px solid var(--line); border-radius:7px; padding:4px 7px; }
+.panel-head { display:flex; align-items:baseline; justify-content:space-between; gap:2px 8px; }
+h2 { font-size:.91rem; margin:0; }
+h2 span { font-size:.71rem; color:var(--muted); margin-left:5px; font-weight:550; }
+.total { font-size:.68rem; color:#285b7b; text-align:right; }
+.chart { display:block; width:100%; height:100%; min-height:0; }
+.values { display:flex; flex-wrap:wrap; gap:1px 9px; color:var(--muted); font-size:.67rem; margin:0; line-height:1.18; }
+.values span:first-child { color:#285b7b; font-weight:650; }
+.values span:last-child { color:var(--ndvi); }
+footer { color:var(--muted); font-size:.65rem; }
+footer p { margin:0; }
+@media(max-width:390px) {
+  main { width:calc(100% - 12px); height:clamp(462px, 100dvh, 650px); }
+  .timeline { flex-basis:140px; }
+  .timeline label { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+  .key { column-gap:7px; }
+}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Precipitation and Observed NDVI</h1>
+    <p>Southern Death Valley · 2016, 2021 and 2026 bloom seasons</p>
+  </header>
+  <div class="controls">
+    <button id="play" type="button">Play</button>
+    <button id="overview" type="button">Show all</button>
+    <label class="loop"><input id="loop" type="checkbox" checked> Loop</label>
+    <div class="timeline">
+      <label for="month">Month</label>
+      <input id="month" type="range" min="0" max="7" step="1" value="0">
+      <output id="month-label" for="month">Sep</output>
+    </div>
+  </div>
+  <div class="key">
+    <span><i></i> Precipitation (left axis, mm)</span>
+    <span><i class="wet"></i> Wettest month</span>
+    <span><i class="ndvi"></i> Observed mean NDVI (right axis)</span>
+  </div>
+  <div id="panels"></div>
+  <footer>
+    <p>PRISM precipitation spans Sep–Mar. April has NDVI observations only. Landsat NDVI uses valid pixels per scene.</p>
+  </footer>
+</main>
+<script id="project-data" type="application/json">
+[
+  {
+    "year": 2016,
+    "type": "Superbloom",
+    "rain": [
+      0.78,
+      38.47,
+      1.29,
+      0.12,
+      11.32,
+      9.49,
+      2.94
+    ],
+    "ndvi": [
+      [
+        "2015-09-17",
+        0.0885
+      ],
+      [
+        "2015-11-20",
+        0.1276
+      ],
+      [
+        "2016-02-08",
+        0.153
+      ],
+      [
+        "2016-02-24",
+        0.1562
+      ],
+      [
+        "2016-04-12",
+        0.113
+      ]
+    ]
+  },
+  {
+    "year": 2021,
+    "type": "Sparse bloom",
+    "rain": [
+      0.0,
+      0.0,
+      0.5052,
+      1.1695,
+      7.2114,
+      0.2645,
+      2.0312
+    ],
+    "ndvi": [
+      [
+        "2020-09-14",
+        0.098213
+      ],
+      [
+        "2020-10-16",
+        0.098949
+      ],
+      [
+        "2020-11-17",
+        0.1018
+      ],
+      [
+        "2020-12-19",
+        0.0962
+      ],
+      [
+        "2021-01-04",
+        0.1
+      ],
+      [
+        "2021-02-05",
+        0.0961
+      ],
+      [
+        "2021-02-21",
+        0.0949
+      ],
+      [
+        "2021-03-25",
+        0.0911
+      ],
+      [
+        "2021-04-10",
+        0.089
+      ]
+    ]
+  },
+  {
+    "year": 2026,
+    "type": "Superbloom",
+    "rain": [
+      15.0828,
+      8.4167,
+      56.2415,
+      10.1429,
+      16.2582,
+      7.8248,
+      0.0
+    ],
+    "ndvi": [
+      [
+        "2025-09-12",
+        0.0964
+      ],
+      [
+        "2025-09-20",
+        0.0953
+      ],
+      [
+        "2025-09-28",
+        0.0987
+      ],
+      [
+        "2025-10-06",
+        0.1007
+      ],
+      [
+        "2025-10-30",
+        0.109
+      ],
+      [
+        "2025-11-07",
+        0.1095
+      ],
+      [
+        "2025-11-23",
+        0.1073
+      ],
+      [
+        "2025-12-01",
+        0.1072
+      ],
+      [
+        "2025-12-09",
+        0.1238
+      ],
+      [
+        "2025-12-17",
+        0.134
+      ],
+      [
+        "2025-12-25",
+        0.1385
+      ],
+      [
+        "2026-01-10",
+        0.1665
+      ],
+      [
+        "2026-02-03",
+        0.1828
+      ],
+      [
+        "2026-03-07",
+        0.1617
+      ],
+      [
+        "2026-03-15",
+        0.15
+      ],
+      [
+        "2026-03-23",
+        0.1344
+      ],
+      [
+        "2026-04-08",
+        0.1263
+      ]
+    ]
+  }
+]
+</script>
+<script>
+"use strict";
+const data = JSON.parse(document.getElementById("project-data").textContent);
+const months = ["Sep", "Oct", "Nov", "Dec", "Jan", "Feb", "Mar", "Apr"];
+const get = id => document.getElementById(id);
+const slider = get("month");
+const play = get("play");
+const panels = get("panels");
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
+let month = 0;
+let overview = reduceMotion.matches;
+let playing = false;
+let timer;
+
+function observation([date, value]) {
+  const [year, calendarMonth, day] = date.split("-").map(Number);
+  const index = (calendarMonth + 3) % 12;
+  const days = new Date(Date.UTC(year, calendarMonth, 0)).getUTCDate();
+  return {date, value, index, day, position: index + (day - 0.5) / days, label: months[index] + " " + day};
+}
+
+const seasons = data.map(({year, type, rain, ndvi}) => {
+  const points = ndvi.map(observation);
+  return {
+    year, type, rain, points,
+    wet: rain.indexOf(Math.max(...rain)),
+    total: rain.reduce((sum, value) => sum + value, 0),
+    peak: points.reduce((best, point) => point.value > best.value ? point : best)
+  };
+});
+
+panels.innerHTML = seasons.map(({year, type, total}) => `
+  <article>
+    <div class="panel-head"><h2>${year}<span>${type}</span></h2>
+      <div class="total">Sep–Mar total · ${total.toFixed(2)} mm</div></div>
+    <svg class="chart" id="chart-${year}" role="img" aria-label="${year} precipitation and observed NDVI"></svg>
+    <p class="values" id="values-${year}"></p>
+  </article>`).join("");
+
+function drawChart(season) {
+  const {year, rain, points, peak, wet} = season;
+  const chart = get("chart-" + year);
+  sizes.set(chart, chartSize(chart));
+  const width = Math.max(280, Math.round(chart.clientWidth));
+  const compact = width < 590;
+  const left = 32;
+  const right = width - 43;
+  const height = Math.max(57, Math.round(chart.clientHeight));
+  const top = 11;
+  const bottom = height - 16;
+  const step = (right - left) / months.length;
+  const x = position => left + step * position;
+  const rainY = value => bottom - (bottom - top) * value / 68;
+  const ndviY = value => bottom - (bottom - top) * (value - 0.075) / 0.129;
+  const visible = overview ? points : points.filter(point => point.index <= month);
+  const selected = overview ? [] : points.filter(point => point.index === month);
+  const peakVisible = overview || peak.index <= month;
+  const isFallBaseline = point => year === 2021 && point.index < 2;
+  const ndviValue = point => point.value.toFixed(isFallBaseline(point) ? 6 : 4);
+  const pointReadout = point => `${point.label} · ${ndviValue(point)}`;
+
+  chart.setAttribute("viewBox", `0 0 ${width} ${height}`);
+  chart.innerHTML = `
+    <rect x="${x(7)}" y="${top}" width="${step}" height="${bottom-top}" fill="#f0f2f2"/>
+    ${overview ? "" : `<rect x="${x(month)}" y="${top}" width="${step}" height="${bottom-top}" fill="#e5eee7"/>`}
+    ${[0,20,40,60].map(value => `
+      <line x1="${left}" x2="${right}" y1="${rainY(value)}" y2="${rainY(value)}" stroke="#dce4e1"/>
+      <text x="${left-6}" y="${rainY(value)+4}" text-anchor="end" fill="#285b7b" font-size="11">${value}</text>`).join("")}
+    ${[0.08,0.12,0.16,0.20].map(value => `
+      <text x="${right+6}" y="${ndviY(value)+4}" fill="#17634d" font-size="11">${value.toFixed(2)}</text>`).join("")}
+    ${rain.map((value, index) => overview || index <= month ? `
+      <rect x="${x(index + 0.18)}" y="${rainY(value)}" width="${step * 0.64}" height="${bottom-rainY(value)}"
+        fill="${index === wet ? "#3479a2" : "#abcbdc"}"><title>${months[index]}: ${value.toFixed(2)} mm</title></rect>
+      ${index === wet ? `<text x="${x(index+0.5)}" y="${Math.max(10,rainY(value)-(year === 2021 ? 10 : 4))}"
+        text-anchor="middle" fill="#285b7b" font-size="10" font-weight="700"
+        paint-order="stroke" stroke="white" stroke-width="3">${value.toFixed(2)}${compact ? "" : " mm"}</text>` : ""}` : "").join("")}
+    ${visible.length > 1 ? `<polyline points="${visible.map(point => x(point.position) + "," + ndviY(point.value)).join(" ")}"
+      fill="none" stroke="#17634d" stroke-width="2" stroke-dasharray="5 3"/>` : ""}
+    ${visible.map(point => `<circle cx="${x(point.position)}" cy="${ndviY(point.value)}"
+      r="${point === peak || selected.includes(point) ? 4.3 : 3.2}" fill="#17634d" stroke="white" stroke-width="1">
+      <title>${point.date}: mean NDVI ${ndviValue(point)}</title></circle>`).join("")}
+    ${year === 2026 && peakVisible ? `<text x="${x(peak.position)+8}" y="${Math.max(10, ndviY(peak.value)-6)}" fill="#17634d"
+      font-size="10" font-weight="700" paint-order="stroke" stroke="white" stroke-width="3">${compact ? peak.label : "Feb 3 · Highest observed NDVI"}</text>` : ""}
+    ${months.map((label,index) => `<text x="${x(index+0.5)}" y="${bottom+12}" text-anchor="middle"
+      fill="#4c6258" font-size="${compact ? 10 : 11}">${label}</text>`).join("")}
+  `;
+  const rainfall = overview
+    ? `Wettest month · ${months[wet]} · ${rain[wet].toFixed(2)} mm`
+    : month < rain.length
+      ? `${months[month]} precipitation · ${rain[month].toFixed(2)} mm`
+      : "April precipitation outside comparison";
+  const readoutPoints = overview ? points.filter(isFallBaseline) : selected;
+  const ndvi = readoutPoints.length
+    ? "NDVI · " + readoutPoints.map(pointReadout).join("  /  ")
+    : overview
+      ? "Highest observed NDVI · " + pointReadout(peak)
+      : "No NDVI observation this month";
+  get("values-" + year).innerHTML = `<span>${rainfall}</span><span>${ndvi}</span>`;
+}
+
+function render() {
+  slider.value = month;
+  slider.setAttribute("aria-valuetext", overview ? "All months visible" : months[month]);
+  get("month-label").textContent = overview ? "All months" : months[month];
+  play.textContent = playing ? "Pause" : "Play";
+  seasons.forEach(drawChart);
+}
+
+function pause() {
+  clearTimeout(timer);
+  playing = false;
+}
+
+function schedule() {
+  clearTimeout(timer);
+  if (playing) timer = setTimeout(advance, month === months.length - 1 ? 2600 : 1150);
+}
+
+function advance() {
+  if (month < months.length - 1) month += 1;
+  else if (get("loop").checked) month = 0;
+  else pause();
+  render();
+  schedule();
+}
+
+function start() {
+  if (overview || month === months.length - 1) month = 0;
+  overview = false;
+  playing = true;
+  render();
+  schedule();
+}
+
+play.addEventListener("click", () => {
+  if (playing) {
+    pause();
+    render();
+  } else start();
+});
+get("overview").addEventListener("click", () => {
+  pause();
+  overview = true;
+  render();
+});
+slider.addEventListener("input", () => {
+  pause();
+  overview = false;
+  month = Number(slider.value);
+  render();
+});
+reduceMotion.addEventListener("change", event => {
+  if (event.matches) {
+    pause();
+    overview = true;
+    render();
+  }
+});
+const sizes = new Map();
+const resizeCharts = new ResizeObserver(entries => {
+  if (entries.some(({target}) => sizes.get(target) !== chartSize(target))) render();
+});
+
+function chartSize(chart) {
+  return chart.clientWidth + "x" + chart.clientHeight;
+}
+
+for (const {year} of seasons) resizeCharts.observe(get("chart-" + year));
+
+if (reduceMotion.matches) render();
+else start();
+</script>
+</body>
+</html>
