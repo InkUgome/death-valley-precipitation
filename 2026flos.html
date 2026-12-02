@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Greenness and yellow wildflower observations</title>
+<style>
+:root{color-scheme:light;--ink:#23352f;--muted:#53665d;--green:#135d49;--ochre:#9a571b;--gray:#778e84;--rule:#dce4df;--paper:#f7f5ee}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.4 system-ui,sans-serif}
+main{max-width:1060px;margin:auto;padding:16px 16px 12px}
+h1{font-size:clamp(1.3rem,3.4vw,2rem);line-height:1.12;margin:0;letter-spacing:-.025em}
+p{margin:0}header p{margin:4px 0 12px;color:var(--muted)}
+.controls{display:flex;align-items:end;flex-wrap:wrap;gap:8px 12px;margin:0 0 10px}
+.controls label{display:grid;gap:3px;font-size:.8rem;font-weight:650}
+.controls .missing{display:flex;align-items:center;gap:5px;min-height:32px}
+select{max-width:100%;min-width:0;border:1px solid #aab9af;padding:5px 7px;border-radius:6px;background:#fff;color:var(--ink);font:inherit}
+input{accent-color:var(--green)}:focus-visible{outline:2px solid #136f5a;outline-offset:2px}
+.card{background:white;border:1px solid var(--rule);border-radius:10px;padding:10px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 212px;gap:9px}
+svg{display:block;width:100%;overflow:visible}#chart{height:clamp(152px,25vh,210px)}#green-chart{height:105px}
+.legend{display:flex;flex-wrap:wrap;gap:5px 13px;font-size:.77rem;color:var(--muted);margin:0 0 3px}
+.legend span{display:inline-flex;align-items:center;gap:5px}.legend i{display:inline-block;width:17px;border-top:2px solid}
+#summary{margin:4px 0 0;color:var(--green);font-size:.82rem;font-weight:650}
+#detail h2{font-size:1rem;margin:0 0 4px}#detail p,#detail a{font-size:.81rem}
+#detail dl{margin:8px 0;display:grid;grid-template-columns:1fr auto;gap:4px 8px;font-size:.82rem}
+#detail dt,#detail .meta{color:var(--muted)}#detail dd{margin:0;font-variant-numeric:tabular-nums}
+a{color:var(--green)}footer{margin-top:8px;font-size:.73rem;color:var(--muted)}
+footer p+p{margin-top:3px}
+@media(max-width:650px){main{padding:10px}.layout{grid-template-columns:1fr}.controls label:not(.missing){flex:1 1 140px}#chart{height:175px}#detail dl{grid-template-columns:repeat(3,auto auto);justify-content:start}}
+@media(max-width:390px){#detail dl{grid-template-columns:auto auto}}
+
+.playback{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:9px}
+.playback input{min-width:90px;flex:1}.playback output{min-width:48px;font-variant-numeric:tabular-nums;font-weight:700}
+button{font:inherit;border:1px solid var(--green);background:var(--green);color:white;border-radius:6px;padding:4px 10px;cursor:pointer}
+.chart-heading{font-size:.85rem;margin:2px 0;color:var(--ink)}
+.cards-divider{border:0;border-top:1px solid var(--rule);margin:6px 0}
+.selected-date{font-size:.83rem;margin:0 0 10px;padding:7px;background:#eef5f1;border-radius:6px}
+.selected-date strong,.selected-date span{display:block}
+#detail dt.current,#detail dd.current{color:var(--green);font-weight:750}
+</style>
+</head>
+<body>
+<main>
+<header><h1>Greenness and yellow wildflower observations</h1><p>Southern Death Valley · Landsat imagery, 2026</p></header>
+<div class="playback">
+<button type="button" id="play">Play</button>
+<label for="month">Date</label><input type="range" id="month" min="0" max="3" step="1" value="0">
+<output id="date" for="month">Jan 10</output>
+</div>
+<div class="controls">
+<label>Species<select id="species"><option value="">All species</option></select></label>
+<label>Observation<select id="record"></select></label>
+<label class="missing"><input type="checkbox" id="include"> Include records with missing values</label>
+</div>
+<div class="layout">
+<section class="card" aria-label="Landsat vegetation and yellowness indices">
+<h2 class="chart-heading">Mean NDVI across the study area</h2>
+<svg id="green-chart" role="img" aria-labelledby="green-title"></svg>
+<hr class="cards-divider">
+<h2 class="chart-heading">NDYI at yellow wildflower observation points</h2>
+<div class="legend"><span><i style="color:#778e84"></i>Other records</span><span><i style="color:#9a571b"></i>Desert Sunflower A–C</span><span><i style="color:#135d49"></i>Median of complete records</span></div>
+<svg id="chart" role="img" aria-labelledby="chart-title"></svg>
+<p id="summary" aria-live="polite"></p>
+</section>
+<aside class="card" id="detail" aria-live="polite"></aside>
+</div>
+<footer>
+<p>NDVI uses valid pixels across the study area for each scene. The NDYI lines sample Landsat pixels at iNaturalist observations from March 5–9. Several records may share a pixel. Three lack February values.</p>
+<p>NDYI compares green and blue reflectance across the whole pixel. Flowers, leaves, and bare ground can all affect the signal. <a href="https://pubmed.ncbi.nlm.nih.gov/32184531/" target="_blank" rel="noopener">Read about NDYI</a></p>
+</footer>
+</main>
+<script id="project-data" type="application/json">[{"id":"342028480","taxon":"Chylismia brevipes","name":"Golden Suncup","site":"","observed":"3/8/2026","values":[0.1703343,0.1756059,0.1488772,0.1387205]},{"id":"342028494","taxon":"Chylismia brevipes","name":"Golden Suncup","site":"","observed":"3/8/2026","values":[0.1703343,0.1756059,0.1488772,0.1387205]},{"id":"342107308","taxon":"Chylismia brevipes","name":"Golden Suncup","site":"","observed":"3/7/2026","values":[0.8780444,null,0.0592352,0.0256785]},{"id":"342107319","taxon":"Chylismia brevipes","name":"Golden Suncup","site":"","observed":"3/8/2026","values":[0.8780444,null,0.0592352,0.0256785]},{"id":"342122599","taxon":"Chylismia brevipes","name":"Golden Suncup","site":"","observed":"3/6/2026","values":[0.1703343,0.1756059,0.1488772,0.1387205]},{"id":"342186510","taxon":"Chylismia brevipes","name":"Golden Suncup","site":"","observed":"3/9/2026","values":[0.1724457,0.1638461,0.1559096,0.1484686]},{"id":"342287627","taxon":"Chylismia brevipes","name":"Golden Suncup","site":"","observed":"3/7/2026","values":[0.1766887,0.1578726,0.1499531,0.1333781]},{"id":"342519703","taxon":"Chylismia brevipes","name":"Golden Suncup","site":"","observed":"3/8/2026","values":[0.149119,0.1618989,0.1445808,0.1439069]},{"id":"342651472","taxon":"Chylismia brevipes","name":"Golden Suncup","site":"","observed":"3/8/2026","values":[0.1835016,0.1754211,0.1460756,0.1435044]},{"id":"346062163","taxon":"Chylismia brevipes","name":"Golden Suncup","site":"","observed":"3/6/2026","values":[0.1778972,0.153305,0.1486825,0.1319849]},{"id":"346063073","taxon":"Chylismia brevipes","name":"Golden Suncup","site":"","observed":"3/6/2026","values":[0.159378,0.1554469,0.1410664,0.1321992]},{"id":"346699293","taxon":"Chylismia brevipes","name":"Golden Suncup","site":"","observed":"3/7/2026","values":[0.1573983,0.1555769,0.1237971,0.1310212]},{"id":"353544284","taxon":"Chylismia brevipes","name":"Golden Suncup","site":"","observed":"3/7/2026","values":[0.2056406,0.1730834,0.143378,0.1426619]},{"id":"342519674","taxon":"Eschscholzia glyptosperma","name":"Desert Gold Poppy","site":"","observed":"3/8/2026","values":[0.149119,0.1618989,0.1445808,0.1439069]},{"id":"342651462","taxon":"Eschscholzia glyptosperma","name":"Desert Gold Poppy","site":"","observed":"3/8/2026","values":[0.1835016,0.1754211,0.1460756,0.1435044]},{"id":"342663515","taxon":"Eschscholzia glyptosperma","name":"Desert Gold Poppy","site":"","observed":"3/8/2026","values":[0.165657,0.157986,0.1473698,0.1385693]},{"id":"345580424","taxon":"Eschscholzia glyptosperma","name":"Desert Gold Poppy","site":"","observed":"3/7/2026","values":[0.1670952,0.1503201,0.1406059,0.1310681]},{"id":"346705384","taxon":"Eschscholzia glyptosperma","name":"Desert Gold Poppy","site":"","observed":"3/7/2026","values":[0.1728707,0.1507673,0.1506372,0.1384633]},{"id":"341761218","taxon":"Malacothrix glabrata","name":"Desert Dandelion","site":"","observed":"3/5/2026","values":[0.1858105,0.1873046,0.1398518,0.1405707]},{"id":"342107359","taxon":"Malacothrix glabrata","name":"Desert Dandelion","site":"","observed":"3/8/2026","values":[0.8780444,null,0.0592352,0.0256785]},{"id":"342250663","taxon":"Malacothrix glabrata","name":"Desert Dandelion","site":"","observed":"3/7/2026","values":[0.1526501,0.1583771,0.1441372,0.1493593]},{"id":"345160182","taxon":"Malacothrix glabrata","name":"Desert Dandelion","site":"","observed":"3/8/2026","values":[0.1528074,0.1570873,0.147024,0.1435418]},{"id":"346831183","taxon":"Malacothrix coulteri","name":"Snake\u2019s-head","site":"","observed":"3/7/2026","values":[0.1680468,0.1666566,0.143671,0.135876]},{"id":"341635864","taxon":"Geraea canescens","name":"Desert Sunflower","site":"A","observed":"3/5/2026","values":[0.161736,0.1572496,0.15232,0.1403173]},{"id":"342030126","taxon":"Geraea canescens","name":"Desert Sunflower","site":"B","observed":"3/8/2026","values":[0.1733469,0.1892613,0.1489682,0.1516784]},{"id":"342028816","taxon":"Geraea canescens","name":"Desert Sunflower","site":"C","observed":"3/8/2026","values":[0.1642765,0.1767736,0.1470804,0.1434983]}]</script>
+<script>
+"use strict";
+const records = JSON.parse(document.getElementById("project-data").textContent);
+const byId = new Map(records.map(record => [record.id, record]));
+const get = id => document.getElementById(id);
+const species = get("species"), recordSelect = get("record"), include = get("include");
+const chart = get("chart");
+const dates = ["Jan 10", "Feb 3", "Mar 7", "Apr 8"];
+const elapsedDays = [0, 24, 56, 88];
+const ndvi = [0.1665, 0.1828, 0.1617, 0.1263];
+const validCoverage = [97.14, 89.20, 99.83, 99.37];
+const dateNotes = [
+  "Winter reference scene",
+  "Highest observed study-area NDVI",
+  "Landsat scene during the documented bloom",
+  "Late-season comparison scene"
+];
+const greenChart = get("green-chart");
+const dateSlider = get("month");
+const play = get("play");
+let frame = 0;
+let timer = null;
+const names = [...new Map(records.map(r => [r.taxon, r.name]))];
+const colors = {other:"#778e84", sunflower:"#9a571b", median:"#135d49"};
+const isComplete = r => r.values.every(value => value !== null);
+const escape = value => String(value).replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[char]);
+const label = r => r.site ? r.name + " " + r.site : r.name + " · " + r.id;
+const fmt = (v, places = 4) => v === null ? "No data" : v.toFixed(places);
+let shown = [];
+
+species.innerHTML += names.map(([taxon,name]) => '<option value="'+escape(taxon)+'">'+escape(name)+'</option>').join("");
+
+function median(values) {
+  const sorted = [...values].sort((a,b) => a-b);
+  const index = Math.floor(sorted.length/2);
+  return sorted.length%2 ? sorted[index] : (sorted[index-1]+sorted[index])/2;
+}
+
+function refresh() {
+  const prior = recordSelect.value;
+  shown = records.filter(r => (!species.value || species.value === r.taxon) && (include.checked || isComplete(r)));
+  recordSelect.innerHTML = '<option value="">All matching records</option>' + shown.map(r =>
+    '<option value="'+r.id+'">'+escape(label(r))+'</option>').join("");
+  if (shown.some(r => r.id === prior)) recordSelect.value = prior;
+  render();
+}
+
+function plot(svg, ticks, axisLabel, id, title, draw) {
+  const w = Math.max(245, Math.round(svg.clientWidth));
+  const h = Math.max(95, Math.round(svg.clientHeight));
+  const left = 44, right = w - 25, top = 13, bottom = h - 25;
+  const x = i => left + (right-left)*elapsedDays[i]/88;
+  const low = ticks[0], high = ticks[ticks.length-1];
+  const y = v => bottom - (bottom-top)*(v-low)/(high-low);
+  const grids = ticks.map(v => `<line x1="${left}" x2="${right}" y1="${y(v)}" y2="${y(v)}" stroke="#dce4df"/><text x="${left-6}" y="${y(v)+4}" text-anchor="end" font-size="11" fill="#53665d">${v.toFixed(2)}</text>`).join("");
+  const dateLabels = dates.map((date,i) => `<text x="${x(i)}" y="${bottom+18}" text-anchor="middle" font-size="12" font-weight="${i===frame ? 750 : 400}" fill="#23352f">${date}</text>`).join("");
+  const dateBand = `<rect x="${x(frame)-12}" y="${top-4}" width="24" height="${bottom-top+8}" rx="4" fill="#e8f0ea"/>`;
+  svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+  svg.innerHTML = `<title id="${id}">${title}</title>${dateBand}${grids}${dateLabels}${draw(x,y,axisLabel)}`;
+}
+
+function trace(values, x, y, color, width, opacity, axisLabel, id = "", emphasis = false) {
+  const points = values.flatMap((value,i) => value === null ? [] : [{i, x:x(i), y:y(value), value}]);
+  const path = points.map((p,j) => (j && p.i === points[j-1].i+1 ? "L" : "M") + p.x + "," + p.y).join(" ");
+  const tag = id ? ` data-id="${id}"` : "";
+  const hitArea = id ? `<path d="${path}" fill="none" stroke="transparent" stroke-width="9" style="cursor:pointer"/>` : "";
+  const dots = points.map(p => {
+    const focused = emphasis && p.i === frame;
+    return `<circle cx="${p.x}" cy="${p.y}" r="${focused ? 5.3 : emphasis ? 3.8 : 2.5}" fill="${color}" stroke="${focused ? "#fff" : "none"}" stroke-width="1.5"><title>${dates[p.i]} · ${axisLabel} ${fmt(p.value)}</title></circle>`;
+  }).join("");
+  return `<g${tag} opacity="${opacity}"><path d="${path}" fill="none" stroke="${color}" stroke-width="${width}"/>${hitArea}${dots}</g>`;
+}
+
+function drawCharts(middle, active) {
+  plot(greenChart, [.12,.14,.16,.18,.20], "NDVI", "green-title", "Study-area mean NDVI from January 10 to April 8, 2026",
+    (x,y,index) => {
+      const peak = ndvi.indexOf(Math.max(...ndvi));
+      const label = `<text x="${x(peak)+11}" y="${y(ndvi[peak])-7}" font-size="11" font-weight="750" fill="#286781" paint-order="stroke" stroke="white" stroke-width="3">Peak · ${dates[peak]} · ${fmt(ndvi[peak])}</text>`;
+      return trace(ndvi,x,y,"#286781",2.6,1,index,"",true)+label;
+    });
+
+  const showWideScale = shown.some(r => r.values.some(v => v !== null && (v < .12 || v > .22)));
+  const ticks = showWideScale ? [0,.2,.4,.6,.8,1] : [.12,.14,.16,.18,.20,.22];
+  plot(chart, ticks, "NDYI", "chart-title", "NDYI at iNaturalist observation points from January 10 to April 8, 2026. Use the observation selector to read individual values.",
+    (x,y,index) => {
+      const records = shown.filter(r => r !== active).map(r =>
+        trace(r.values,x,y,r.site ? colors.sunflower : colors.other,r.site ? 1.6 : 1.1,active ? .23 : r.site ? .9 : .44,index,r.id));
+      const center = middle ? trace(middle,x,y,colors.median,2.7,active ? .6 : 1,index,"",true) : "";
+      const selection = active ? trace(active.values,x,y,active.site ? colors.sunflower : "#354862",3,1,index,active.id,true) : "";
+      return records.join("")+center+selection;
+    });
+}
+
+function render() {
+  const complete = shown.filter(isComplete);
+  const active = byId.get(recordSelect.value);
+  const middle = complete.length ? dates.map((_,i) => median(complete.map(r => r.values[i]))) : null;
+  drawCharts(middle,active);
+  const highestOnDate = complete.filter(r => r.values[frame] === Math.max(...r.values)).length;
+  get("summary").textContent = complete.length
+    ? `${highestOnDate} of ${complete.length} complete records had their highest NDYI on ${dates[frame]}.`
+    : `No complete records in this selection for ${dates[frame]}.`;
+  get("date").textContent = dates[frame];
+  dateSlider.setAttribute("aria-valuetext", dates[frame]);
+  const values = active ? active.values : middle ?? dates.map(() => null);
+  const title = active ? label(active) : "Median NDYI";
+  const details = active ? `Observed ${escape(active.observed)}` : `${complete.length} complete records`;
+  const observation = active
+    ? `<a href="https://www.inaturalist.org/observations/${active.id}" target="_blank" rel="noopener">View original observation ↗</a>`
+    : "<p>Select an observation to see its values.</p>";
+  const dateValues = dates.map((date,i) => {
+    const current = i === frame ? ' class="current"' : "";
+    return `<dt${current}>${date}</dt><dd${current}>${fmt(values[i],active ? 7 : 4)}</dd>`;
+  }).join("");
+  get("detail").innerHTML = `<div class="selected-date"><span>Selected date</span><strong>${dates[frame]} · Mean NDVI ${fmt(ndvi[frame])}</strong>
+    <span>${dateNotes[frame]}</span><span>${validCoverage[frame].toFixed(2)}% of the study area had valid NDVI</span></div>
+    <h2>${escape(title)}</h2><p class="meta">${details}</p><dl>${dateValues}</dl>${observation}`;
+}
+
+function selectFrame(index) {
+  frame = index;
+  dateSlider.value = String(index);
+  render();
+}
+
+function pause() {
+  clearInterval(timer);
+  timer = null;
+  play.textContent = "Play";
+}
+
+play.addEventListener("click", () => {
+  if (timer !== null) {
+    pause();
+    return;
+  }
+  play.textContent = "Pause";
+  timer = setInterval(() => selectFrame((frame+1)%dates.length), 1550);
+});
+dateSlider.addEventListener("input", () => {
+  pause();
+  selectFrame(Number(dateSlider.value));
+});
+species.addEventListener("change",refresh);
+include.addEventListener("change",refresh);
+recordSelect.addEventListener("change",render);
+chart.addEventListener("click",event => {
+  const target = event.target.closest("[data-id]");
+  if (target) {
+    recordSelect.value = target.dataset.id;
+    render();
+  }
+});
+const resize = new ResizeObserver(render);
+resize.observe(chart);
+resize.observe(greenChart);
+refresh();
+</script>
+</body>
+</html>
